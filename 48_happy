@@ -1,0 +1,1402 @@
+-- ============================================================
+-- 48xHUB | Secret SCRIPT - By 48xhappy
+-- Fixed for Delta executor - Android & PC compatible
+-- ============================================================
+
+-- Servicios globales
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+local UserInputService = game:GetService("UserInputService")
+local VirtualUser = game:GetService("VirtualUser")
+
+-- Variables globales de follow
+local followTarget = nil
+local following = false
+local targetPlayerName = ""
+local friendWhitelistActive = false
+
+-- Funcion followPlayer
+local function followPlayer(target)
+    if not target or not target.Character then return end
+    local targetRoot = target.Character:FindFirstChild("HumanoidRootPart")
+    local myChar = LocalPlayer.Character
+    local myRoot = myChar and myChar:FindFirstChild("HumanoidRootPart")
+    if targetRoot and myRoot then
+        pcall(function()
+            myRoot.CFrame = targetRoot.CFrame + Vector3.new(3, 0, 0)
+        end)
+    end
+end
+
+-- Notificacion helper
+local function Notify(title, text, duration)
+    pcall(function()
+        game:GetService("StarterGui"):SetCore("SendNotification", {
+            Title = title or "48xHUB",
+            Text = text or "",
+            Duration = duration or 3
+        })
+    end)
+end
+
+-- ============================================================
+-- Cambiar fondo del cielo automaticamente
+-- ============================================================
+task.spawn(function()
+    repeat task.wait() until game:IsLoaded()
+    task.wait(2)
+    local Lighting = game:GetService("Lighting")
+    for _, v in pairs(Lighting:GetChildren()) do
+        if v:IsA("Sky") then v:Destroy() end
+    end
+    local sky = Instance.new("Sky")
+    sky.Name = "48x_CustomSky"
+    local id = "rbxassetid://107408690705422"
+    sky.SkyboxBk = id sky.SkyboxDn = id sky.SkyboxFt = id
+    sky.SkyboxLf = id sky.SkyboxRt = id sky.SkyboxUp = id
+    sky.StarCount = 3000
+    sky.SunAngularSize = 20
+    sky.MoonAngularSize = 11
+    sky.Parent = Lighting
+    Lighting.Brightness = 2
+    Lighting.Ambient = Color3.fromRGB(180, 180, 180)
+    Lighting.OutdoorAmbient = Color3.fromRGB(120, 120, 120)
+    Lighting.ClockTime = 14
+    print("[48xHUB] Sky loaded successfully.")
+end)
+
+-- ============================================================
+-- Cargar libreria
+-- ============================================================
+local library = loadstring(game:HttpGet("https://raw.githubusercontent.com/HonnyDezz/pruebas/refs/heads/main/libreria%203", true))()
+
+-- Ventana principal
+local window = library:AddWindow("48xHUB | Secret SCRIPT - By 48xhappy", {
+    main_color = Color3.fromRGB(0, 80, 180),
+    min_size = Vector2.new(444, 470),
+    can_minimize = true
+})
+
+-- ============================================================
+-- TAB: ROCK (Rock Farm)
+-- ============================================================
+local farmTab = window:AddTab("Rock")
+farmTab:AddLabel("48xHUB - Farm hard with 48xhappy")
+
+local function gettool()
+    for _, v in pairs(LocalPlayer.Backpack:GetChildren()) do
+        if v.Name == "Punch" and LocalPlayer.Character:FindFirstChild("Humanoid") then
+            LocalPlayer.Character.Humanoid:EquipTool(v)
+        end
+    end
+    pcall(function()
+        LocalPlayer.muscleEvent:FireServer("punch", "leftHand")
+        LocalPlayer.muscleEvent:FireServer("punch", "rightHand")
+    end)
+end
+
+local function makeRockSwitch(tab, label, durability)
+    tab:AddSwitch(label, function(bool)
+        getgenv().autoFarm = bool
+        if bool then
+            spawn(function()
+                while getgenv().autoFarm do
+                    task.wait()
+                    local char = LocalPlayer.Character
+                    if char and char:FindFirstChild("LeftHand") and char:FindFirstChild("RightHand") then
+                        local _dur = LocalPlayer:FindFirstChild("Durability")
+                        if _dur and _dur.Value >= durability then
+                            for _, v in pairs(Workspace.machinesFolder:GetDescendants()) do
+                                if v.Name == "neededDurability" and v.Value == durability then
+                                    pcall(function()
+                                        firetouchinterest(v.Parent.Rock, char.RightHand, 0)
+                                        firetouchinterest(v.Parent.Rock, char.RightHand, 1)
+                                        firetouchinterest(v.Parent.Rock, char.LeftHand, 0)
+                                        firetouchinterest(v.Parent.Rock, char.LeftHand, 1)
+                                        gettool()
+                                    end)
+                                end
+                            end
+                        end
+                    end
+                end
+            end)
+        end
+    end)
+end
+
+makeRockSwitch(farmTab, "Small Island (0-1k Strength)", 0)
+makeRockSwitch(farmTab, "Big Rock - Requires: 100+ Durability", 100)
+makeRockSwitch(farmTab, "Golden Rock - Requires: 5k+ Durability", 5000)
+makeRockSwitch(farmTab, "Rock / Ice Gym - 1 Rebirth", 150000)
+makeRockSwitch(farmTab, "Rock / Mythic Gym - 3 Rebirths", 400000)
+makeRockSwitch(farmTab, "Rock / Eternal Gym - 15 Rebirths", 750000)
+makeRockSwitch(farmTab, "Rock / Legend Gym - 30 Rebirths", 1000000)
+makeRockSwitch(farmTab, "Rock / Muscle King - 5 Rebirths", 5000000)
+makeRockSwitch(farmTab, "Rock / Jungle Gym - 60 Rebirths", 10000000)
+
+farmTab:AddLabel("--- Hit ALL ROCKS at once ---")
+
+farmTab:AddSwitch("Hit ALL Rocks", function(State)
+    getgenv().FarmAllRocks = State
+    if State then
+        task.spawn(function()
+            while getgenv().FarmAllRocks do
+                task.wait(0.01)
+                local char = LocalPlayer.Character
+                if not char or not char:FindFirstChild("LeftHand") or not char:FindFirstChild("RightHand") then continue end
+                for _, v in pairs(Workspace.machinesFolder:GetDescendants()) do
+                    if v.Name == "neededDurability" and v.Parent:FindFirstChild("Rock") then
+                        pcall(function()
+                            firetouchinterest(v.Parent.Rock, char.RightHand, 0)
+                            firetouchinterest(v.Parent.Rock, char.RightHand, 1)
+                            firetouchinterest(v.Parent.Rock, char.LeftHand, 0)
+                            firetouchinterest(v.Parent.Rock, char.LeftHand, 1)
+                            gettool()
+                        end)
+                    end
+                end
+            end
+        end)
+    else
+        getgenv().FarmAllRocks = false
+    end
+end)
+
+-- ============================================================
+-- TAB: FARM (Exercises / Strength farm)
+-- ============================================================
+local farm = window:AddTab("Farm")
+farm:AddLabel("48xHUB - Exercise Farm by 48xhappy")
+farm:AddLabel("--- Auto Exercises ---")
+
+-- Helper: usar tool de ejercicio
+local function useExerciseTool(toolName, eventName, repValueName)
+    local backpack = LocalPlayer.Backpack
+    local character = LocalPlayer.Character
+    local tool = backpack:FindFirstChild(toolName) or (character and character:FindFirstChild(toolName))
+    if tool then
+        if tool.Parent == backpack then
+            tool.Parent = character
+        end
+        if repValueName and tool:FindFirstChild(repValueName) then
+            tool[repValueName].Value = 0
+        end
+        pcall(function()
+            tool:Activate()
+            if eventName then
+                LocalPlayer.muscleEvent:FireServer(eventName)
+            end
+        end)
+    end
+end
+
+-- Auto Pushups
+farm:AddSwitch("Auto Pushups", function(bool)
+    _G.autoPushups = bool
+    if bool then
+        task.spawn(function()
+            while _G.autoPushups do
+                local char = LocalPlayer.Character
+                local tool = LocalPlayer.Backpack:FindFirstChild("Pushups") or (char and char:FindFirstChild("Pushups"))
+                if tool then
+                    if tool.Parent == LocalPlayer.Backpack then tool.Parent = char end
+                    if tool:FindFirstChild("repTime") then tool.repTime.Value = 0 end
+                    pcall(function() tool:Activate() end)
+                end
+                task.wait(0.05)
+            end
+        end)
+    end
+end)
+
+-- Auto Situps
+farm:AddSwitch("Auto Situps", function(bool)
+    _G.autoSitups = bool
+    if bool then
+        task.spawn(function()
+            while _G.autoSitups do
+                local char = LocalPlayer.Character
+                local tool = LocalPlayer.Backpack:FindFirstChild("Situps") or (char and char:FindFirstChild("Situps"))
+                if tool then
+                    if tool.Parent == LocalPlayer.Backpack then tool.Parent = char end
+                    if tool:FindFirstChild("repTime") then tool.repTime.Value = 0 end
+                    pcall(function() tool:Activate() end)
+                end
+                task.wait(0.05)
+            end
+        end)
+    end
+end)
+
+-- Auto Handstands
+farm:AddSwitch("Auto Handstands", function(bool)
+    _G.autoHandstands = bool
+    if bool then
+        task.spawn(function()
+            while _G.autoHandstands do
+                local char = LocalPlayer.Character
+                local tool = LocalPlayer.Backpack:FindFirstChild("Handstands") or (char and char:FindFirstChild("Handstands"))
+                if tool then
+                    if tool.Parent == LocalPlayer.Backpack then tool.Parent = char end
+                    if tool:FindFirstChild("repTime") then tool.repTime.Value = 0 end
+                    pcall(function() tool:Activate() end)
+                end
+                task.wait(0.05)
+            end
+        end)
+    end
+end)
+
+-- Auto Weight
+farm:AddSwitch("Auto Weight", function(bool)
+    _G.autoWeight = bool
+    if bool then
+        task.spawn(function()
+            while _G.autoWeight do
+                local char = LocalPlayer.Character
+                local tool = LocalPlayer.Backpack:FindFirstChild("Weight") or (char and char:FindFirstChild("Weight"))
+                if tool then
+                    if tool.Parent == LocalPlayer.Backpack then tool.Parent = char end
+                    if tool:FindFirstChild("repTime") then tool.repTime.Value = 0 end
+                    pcall(function() tool:Activate() end)
+                end
+                task.wait(0.05)
+            end
+        end)
+    end
+end)
+
+-- Auto Punch Farm
+farm:AddSwitch("Auto Punch Farm", function(bool)
+    _G.autoPunchFarm = bool
+    if bool then
+        task.spawn(function()
+            while _G.autoPunchFarm do
+                local char = LocalPlayer.Character
+                local tool = LocalPlayer.Backpack:FindFirstChild("Punch") or (char and char:FindFirstChild("Punch"))
+                if tool then
+                    if tool.Parent == LocalPlayer.Backpack then tool.Parent = char end
+                    if tool:FindFirstChild("attackTime") then tool.attackTime.Value = 0 end
+                    pcall(function()
+                        tool:Activate()
+                        LocalPlayer.muscleEvent:FireServer("punch", "leftHand")
+                        LocalPlayer.muscleEvent:FireServer("punch", "rightHand")
+                    end)
+                end
+                task.wait(0.05)
+            end
+        end)
+    end
+end)
+
+-- Auto Ground Slam Farm
+farm:AddSwitch("Auto Ground Slam Farm", function(bool)
+    _G.autoGroundSlam = bool
+    if bool then
+        task.spawn(function()
+            while _G.autoGroundSlam do
+                local char = LocalPlayer.Character
+                local tool = LocalPlayer.Backpack:FindFirstChild("Ground Slam") or (char and char:FindFirstChild("Ground Slam"))
+                if tool then
+                    if tool.Parent == LocalPlayer.Backpack then tool.Parent = char end
+                    if tool:FindFirstChild("attackTime") then tool.attackTime.Value = 0 end
+                    pcall(function()
+                        LocalPlayer.muscleEvent:FireServer("slam")
+                        tool:Activate()
+                    end)
+                end
+                task.wait(0.05)
+            end
+        end)
+    end
+end)
+
+-- Auto Stomp Farm
+farm:AddSwitch("Auto Stomp Farm", function(bool)
+    _G.autoStomp = bool
+    if bool then
+        task.spawn(function()
+            while _G.autoStomp do
+                local char = LocalPlayer.Character
+                local tool = LocalPlayer.Backpack:FindFirstChild("Stomp") or (char and char:FindFirstChild("Stomp"))
+                if tool then
+                    if tool.Parent == LocalPlayer.Backpack then tool.Parent = char end
+                    if tool:FindFirstChild("attackTime") then tool.attackTime.Value = 0 end
+                    pcall(function() tool:Activate() end)
+                end
+                task.wait(0.05)
+            end
+        end)
+    end
+end)
+
+farm:AddLabel("--- Brawl Farm ---")
+
+-- Auto Join Brawl
+farm:AddSwitch("Auto Join Brawl", function(bool)
+    _G.autoJoinBrawl = bool
+    if bool then
+        task.spawn(function()
+            while _G.autoJoinBrawl do
+                pcall(function()
+                    ReplicatedStorage.rEvents.brawlEvent:FireServer("joinBrawl")
+                end)
+                task.wait(1)
+            end
+        end)
+    end
+end)
+
+-- Auto Brawl Attack
+farm:AddSwitch("Auto Brawl Attack (Punch)", function(bool)
+    _G.autoBrawlAttack = bool
+    if bool then
+        task.spawn(function()
+            while _G.autoBrawlAttack do
+                pcall(function()
+                    LocalPlayer.muscleEvent:FireServer("punch", "leftHand")
+                    LocalPlayer.muscleEvent:FireServer("punch", "rightHand")
+                end)
+                task.wait(0.05)
+            end
+        end)
+    end
+end)
+
+farm:AddLabel("--- Fast Farm (Everything at once) ---")
+
+-- Farm Todo
+farm:AddSwitch("Auto Farm ALL (Pushup+Situp+Weight+Punch)", function(bool)
+    _G.farmTodo = bool
+    if bool then
+        task.spawn(function()
+            while _G.farmTodo do
+                local char = LocalPlayer.Character
+                if char then
+                    local exercises = {"Pushups", "Situps", "Handstands", "Weight"}
+                    for _, name in ipairs(exercises) do
+                        local tool = LocalPlayer.Backpack:FindFirstChild(name) or char:FindFirstChild(name)
+                        if tool then
+                            if tool.Parent == LocalPlayer.Backpack then tool.Parent = char end
+                            if tool:FindFirstChild("repTime") then tool.repTime.Value = 0 end
+                            pcall(function() tool:Activate() end)
+                        end
+                    end
+                    -- Punch too
+                    pcall(function()
+                        LocalPlayer.muscleEvent:FireServer("punch", "leftHand")
+                        LocalPlayer.muscleEvent:FireServer("punch", "rightHand")
+                    end)
+                end
+                task.wait(0.05)
+            end
+        end)
+    end
+end)
+
+farm:AddLabel("--- Consumables ---")
+
+-- Auto Eat Boosts
+local autoEatFarm = false
+local boostsListFarm = {
+    "ULTRA Shake", "TOUGH Bar", "Protein Shake", "Energy Shake",
+    "Protein Bar", "Energy Bar", "Tropical Shake"
+}
+
+farm:AddSwitch("Auto Eat Boosts", function(state)
+    autoEatFarm = state
+    if state then
+        task.spawn(function()
+            while autoEatFarm do
+                local char = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
+                local backpack = LocalPlayer:WaitForChild("Backpack")
+                for _, boostName in ipairs(boostsListFarm) do
+                    local boost = backpack:FindFirstChild(boostName)
+                    if boost then
+                        boost.Parent = char
+                        pcall(function() boost:Activate() end)
+                        task.wait(0)
+                    end
+                end
+                task.wait(2)
+            end
+        end)
+    end
+end)
+
+-- ============================================================
+-- TAB: SETTINGS
+-- ============================================================
+local settingsTab = window:AddTab("Settings")
+settingsTab:AddLabel("--- 48xHUB Settings by 48xhappy ---")
+
+-- ============================================================
+-- BUILT-IN ANTI AFK (no external pastebin)
+-- ============================================================
+local antiAfkConnection = nil
+
+settingsTab:AddSwitch("Anti AFK", function(state)
+    if state then
+        -- Method 1: VirtualUser click to prevent kick
+        if antiAfkConnection then antiAfkConnection:Disconnect() end
+        antiAfkConnection = RunService.Heartbeat:Connect(function()
+            LocalPlayer.Idled:Connect(function()
+                pcall(function()
+                    VirtualUser:Button2Down(Vector2.new(0,0), workspace.CurrentCamera.CFrame)
+                    task.wait(0.1)
+                    VirtualUser:Button2Up(Vector2.new(0,0), workspace.CurrentCamera.CFrame)
+                end)
+            end)
+        end)
+
+        -- Method 2: Simulate periodic movement
+        task.spawn(function()
+            while antiAfkConnection do
+                task.wait(60)
+                if not antiAfkConnection then break end
+                pcall(function()
+                    VirtualUser:Button2Down(Vector2.new(0,0), workspace.CurrentCamera.CFrame)
+                    task.wait(0.1)
+                    VirtualUser:Button2Up(Vector2.new(0,0), workspace.CurrentCamera.CFrame)
+                end)
+                print("[48xHUB] Anti AFK active - by 48xhappy")
+            end
+        end)
+
+        Notify("48xHUB", "Anti AFK enabled - by 48xhappy", 3)
+        print("[48xHUB] Anti AFK enabled successfully - by 48xhappy")
+    else
+        if antiAfkConnection then
+            antiAfkConnection:Disconnect()
+            antiAfkConnection = nil
+        end
+        Notify("48xHUB", "Anti AFK disabled", 2)
+        print("[48xHUB] Anti AFK disabled.")
+    end
+end)
+
+-- Auto Punch
+settingsTab:AddSwitch("Auto Punch", function(Value)
+    _G.fastHitActive = Value
+    if Value then
+        task.spawn(function()
+            while _G.fastHitActive do
+                local punch = LocalPlayer.Backpack:FindFirstChild("Punch")
+                if punch then
+                    punch.Parent = LocalPlayer.Character
+                    if punch:FindFirstChild("attackTime") then punch.attackTime.Value = 0 end
+                end
+                task.wait(0.1)
+            end
+        end)
+        task.spawn(function()
+            while _G.fastHitActive do
+                pcall(function()
+                    LocalPlayer.muscleEvent:FireServer("punch", "rightHand")
+                    LocalPlayer.muscleEvent:FireServer("punch", "leftHand")
+                end)
+                local character = LocalPlayer.Character
+                if character then
+                    local punchTool = character:FindFirstChild("Punch")
+                    if punchTool then pcall(function() punchTool:Activate() end) end
+                end
+                task.wait()
+            end
+        end)
+    else
+        local equipped = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Punch")
+        if equipped then equipped.Parent = LocalPlayer.Backpack end
+    end
+end)
+
+-- Fast Tools
+settingsTab:AddSwitch("Fast Tools", function(Value)
+    _G.FastTools = Value
+    local toolSettings = {
+        {"Punch", "attackTime", Value and 0 or 0.35},
+        {"Ground Slam", "attackTime", Value and 0 or 6},
+        {"Stomp", "attackTime", Value and 0 or 7},
+        {"Handstands", "repTime", Value and 0 or 1},
+        {"Pushups", "repTime", Value and 0 or 1},
+        {"Weight", "repTime", Value and 0 or 1},
+        {"Situps", "repTime", Value and 0 or 1}
+    }
+    local backpack = LocalPlayer:WaitForChild("Backpack")
+    for _, toolInfo in ipairs(toolSettings) do
+        local tool = backpack:FindFirstChild(toolInfo[1])
+        if tool and tool:FindFirstChild(toolInfo[2]) then tool[toolInfo[2]].Value = toolInfo[3] end
+        local equippedTool = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild(toolInfo[1])
+        if equippedTool and equippedTool:FindFirstChild(toolInfo[2]) then equippedTool[toolInfo[2]].Value = toolInfo[3] end
+    end
+end)
+
+-- Lock Position
+local lockedConnection = nil
+local lockedCFrame = nil
+
+settingsTab:AddSwitch("Lock Position", function(bool)
+    if bool then
+        if LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then
+            lockedCFrame = LocalPlayer.Character.HumanoidRootPart.CFrame
+            lockedConnection = RunService.Stepped:Connect(function()
+                if LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then
+                    LocalPlayer.Character.HumanoidRootPart.CFrame = lockedCFrame
+                end
+            end)
+            Notify("48xHUB", "Position locked.", 2)
+        end
+    else
+        if lockedConnection then lockedConnection:Disconnect() lockedConnection = nil end
+        Notify("48xHUB", "Position unlocked.", 2)
+    end
+end)
+
+settingsTab:AddLabel("--- Safe Teleports ---")
+
+settingsTab:AddSwitch("TP Small Island (Safe)", function(enabled)
+    local character = LocalPlayer.Character
+    local hrp = character and character:FindFirstChild("HumanoidRootPart")
+    if not hrp then return end
+    if enabled then
+        hrp.CFrame = CFrame.new(Vector3.new(279.186, 41.634, 2592.543))
+        hrp.Anchored = true
+        Notify("48xHUB", "Teleported and anchored.", 3)
+    else
+        hrp.Anchored = false
+        Notify("48xHUB", "Movement restored.", 2)
+    end
+end)
+
+-- God Mode
+local godModeToggle = false
+settingsTab:AddSwitch("God Mode", function(State)
+    godModeToggle = State
+    if State then
+        task.spawn(function()
+            while godModeToggle do
+                local character = LocalPlayer.Character
+                local hrp = character and character:FindFirstChild("HumanoidRootPart")
+                if hrp then hrp.CFrame = CFrame.new(Vector3.new(1126.429, -6.844, -7097.365)) end
+                pcall(function() ReplicatedStorage.rEvents.brawlEvent:FireServer("joinBrawl") end)
+                task.wait()
+            end
+        end)
+    end
+end)
+
+-- Anti Rebirth
+settingsTab:AddButton("Toggle Anti-Touch Rebirth", function()
+    pcall(function()
+        local gui = LocalPlayer:WaitForChild("PlayerGui"):WaitForChild("gameGui")
+        local sideButtons = gui:WaitForChild("sideButtons")
+        local rebirthButton = sideButtons:WaitForChild("rebirthButton")
+        local blocker = sideButtons:FindFirstChild("RebirthBlocker")
+        if not blocker then
+            blocker = Instance.new("Frame")
+            blocker.Name = "RebirthBlocker"
+            blocker.BackgroundTransparency = 1
+            blocker.Active = true
+            blocker.ZIndex = rebirthButton.ZIndex + 1
+            blocker.Size = rebirthButton.Size
+            blocker.Position = rebirthButton.Position
+            blocker.Visible = false
+            blocker.Parent = sideButtons
+        end
+        blocker.Visible = not blocker.Visible
+        Notify("48xHUB", blocker.Visible and "Anti-Rebirth ENABLED" or "Anti-Rebirth DISABLED", 3)
+    end)
+end)
+
+settingsTab:AddLabel("--- Auto Consumables ---")
+
+local autoEatBoostsEnabled = false
+local boostsList = {
+    "ULTRA Shake","TOUGH Bar","Protein Shake","Energy Shake",
+    "Protein Bar","Energy Bar","Tropical Shake"
+}
+
+settingsTab:AddSwitch("Auto Clear Inventory", function(state)
+    autoEatBoostsEnabled = state
+    if state then
+        task.spawn(function()
+            while autoEatBoostsEnabled do
+                local char = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
+                local backpack = LocalPlayer:WaitForChild("Backpack")
+                for _, boostName in ipairs(boostsList) do
+                    local boost = backpack:FindFirstChild(boostName)
+                    while boost do
+                        boost.Parent = char
+                        pcall(function() boost:Activate() end)
+                        task.wait(0)
+                        boost = backpack:FindFirstChild(boostName)
+                    end
+                end
+                task.wait(2)
+            end
+        end)
+    end
+end)
+
+-- Punch Animation
+settingsTab:AddButton("Remove Punch Animation", function()
+    local blockedAnimations = {["rbxassetid://3638729053"]=true,["rbxassetid://3638767427"]=true}
+    local function stopBadAnims(char)
+        if not char or not char:FindFirstChild("Humanoid") then return end
+        local humanoid = char.Humanoid
+        for _, track in pairs(humanoid:GetPlayingAnimationTracks()) do
+            if track.Animation then
+                local id = track.Animation.AnimationId
+                local n = track.Name:lower()
+                if blockedAnimations[id] or n:match("punch") or n:match("attack") or n:match("right") then track:Stop() end
+            end
+        end
+        if not _G.AnimBlockConnection then
+            _G.AnimBlockConnection = humanoid.AnimationPlayed:Connect(function(track)
+                if track.Animation then
+                    local id = track.Animation.AnimationId
+                    local n = track.Name:lower()
+                    if blockedAnimations[id] or n:match("punch") or n:match("attack") or n:match("right") then track:Stop() end
+                end
+            end)
+        end
+    end
+    stopBadAnims(LocalPlayer.Character)
+    if not _G.AnimMonitorConnection then
+        _G.AnimMonitorConnection = RunService.Heartbeat:Connect(function()
+            if tick()%0.5 < 0.01 then
+                local char = LocalPlayer.Character
+                if char and char:FindFirstChild("Humanoid") then
+                    for _, track in pairs(char.Humanoid:GetPlayingAnimationTracks()) do
+                        if track.Animation then
+                            local id = track.Animation.AnimationId
+                            local n = track.Name:lower()
+                            if blockedAnimations[id] or n:match("punch") or n:match("attack") or n:match("right") then track:Stop() end
+                        end
+                    end
+                end
+            end
+        end)
+    end
+    if not _G.CharacterAddedConnectionAnim then
+        _G.CharacterAddedConnectionAnim = LocalPlayer.CharacterAdded:Connect(function(c) task.wait(1) stopBadAnims(c) end)
+    end
+    Notify("48xHUB","Punch animation removed.",2)
+end)
+
+settingsTab:AddButton("Restore Punch Animation", function()
+    if _G.AnimBlockConnection then _G.AnimBlockConnection:Disconnect() _G.AnimBlockConnection = nil end
+    if _G.AnimMonitorConnection then _G.AnimMonitorConnection:Disconnect() _G.AnimMonitorConnection = nil end
+    if _G.CharacterAddedConnectionAnim then _G.CharacterAddedConnectionAnim:Disconnect() _G.CharacterAddedConnectionAnim = nil end
+    if _G.ToolConnections then for _,c in pairs(_G.ToolConnections) do if c then c:Disconnect() end end _G.ToolConnections = nil end
+    Notify("48xHUB","Animation restored.",2)
+end)
+
+settingsTab:AddLabel("--- Character Size ---")
+settingsTab:AddButton("Size NaN", function()
+    ReplicatedStorage:WaitForChild("rEvents"):WaitForChild("changeSpeedSizeRemote"):InvokeServer("changeSize", 0/0)
+end)
+settingsTab:AddButton("Size 2", function()
+    ReplicatedStorage:WaitForChild("rEvents"):WaitForChild("changeSpeedSizeRemote"):InvokeServer("changeSize", 2)
+end)
+
+-- ============================================================
+-- TAB: GIFT
+-- ============================================================
+local Gift = window:AddTab("Gift")
+Gift:AddLabel("48xHUB - Gift System by 48xhappy")
+
+local proteinEggLabel = Gift:AddLabel("Protein Eggs: 0")
+local selectedEggPlayer = nil
+local eggCount = 0
+
+local eggDropdown = Gift:AddDropdown("Player to Gift Eggs", function(selectedDisplayName)
+    for _, plr in ipairs(Players:GetPlayers()) do
+        if plr.DisplayName == selectedDisplayName then selectedEggPlayer = plr break end
+    end
+end)
+for _, plr in ipairs(Players:GetPlayers()) do if plr ~= LocalPlayer then eggDropdown:Add(plr.DisplayName) end end
+Players.PlayerAdded:Connect(function(plr) if plr ~= LocalPlayer then eggDropdown:Add(plr.DisplayName) end end)
+
+Gift:AddTextBox("Amount of Eggs", function(text) eggCount = tonumber(text) or 0 end)
+Gift:AddButton("Gift Eggs", function()
+    if selectedEggPlayer and eggCount > 0 then
+        for i = 1, eggCount do
+            local egg = LocalPlayer:FindFirstChild("consumablesFolder") and LocalPlayer.consumablesFolder:FindFirstChild("Protein Egg")
+            if egg then
+                pcall(function() ReplicatedStorage.rEvents.giftRemote:InvokeServer("giftRequest", selectedEggPlayer, egg) end)
+                task.wait(0.1)
+            end
+        end
+    end
+end)
+
+Gift:AddLabel("Gifting Tropical Shakes:").TextSize = 20
+local tropicalShakeLabel = Gift:AddLabel("Tropical Shakes: 0")
+local selectedShakePlayer = nil
+local shakeCount = 0
+
+local shakeDropdown = Gift:AddDropdown("Player to Gift Shakes", function(selectedDisplayName)
+    for _, plr in ipairs(Players:GetPlayers()) do
+        if plr.DisplayName == selectedDisplayName then selectedShakePlayer = plr break end
+    end
+end)
+for _, plr in ipairs(Players:GetPlayers()) do if plr ~= LocalPlayer then shakeDropdown:Add(plr.DisplayName) end end
+Players.PlayerAdded:Connect(function(plr) if plr ~= LocalPlayer then shakeDropdown:Add(plr.DisplayName) end end)
+
+Gift:AddTextBox("Tropical Shakes amount", function(text) shakeCount = tonumber(text) or 0 end)
+Gift:AddButton("Gift Tropical Shakes", function()
+    if selectedShakePlayer and shakeCount > 0 then
+        for i = 1, shakeCount do
+            local shake = LocalPlayer:FindFirstChild("consumablesFolder") and LocalPlayer.consumablesFolder:FindFirstChild("Tropical Shake")
+            if shake then
+                pcall(function() ReplicatedStorage.rEvents.giftRemote:InvokeServer("giftRequest", selectedShakePlayer, shake) end)
+                task.wait(0.1)
+            end
+        end
+    end
+end)
+
+task.spawn(function()
+    while true do
+        local p, s = 0, 0
+        local bp = LocalPlayer:WaitForChild("Backpack")
+        for _, item in ipairs(bp:GetChildren()) do
+            if item.Name == "Protein Egg" then p += 1
+            elseif item.Name == "Tropical Shake" or item.Name == "Pinas" then s += 1 end
+        end
+        proteinEggLabel.Text = "Protein Eggs: " .. p
+        tropicalShakeLabel.Text = "Tropical Shakes: " .. s
+        task.wait(0.25)
+    end
+end)
+
+-- ============================================================
+-- TAB: PETS
+-- ============================================================
+local pets = window:AddTab("Pets")
+
+local crystalData = {
+    ["Blue Crystal"]={{name="Blue Birdie",rarity="Basic"},{name="Orange Hedgehog",rarity="Basic"},{name="Red Kitty",rarity="Basic"},{name="Dark Vampy",rarity="Advanced"},{name="Blue Bunny",rarity="Basic"}},
+    ["Green Crystal"]={{name="Silver Dog",rarity="Basic"},{name="Dark Golem",rarity="Advanced"},{name="Green Butterfly",rarity="Advanced"},{name="Crimson Falcon",rarity="Rare"}},
+    ["Frost Crystal"]={{name="Yellow Butterfly",rarity="Advanced"},{name="Purple Dragon",rarity="Rare"},{name="Blue Pheonix",rarity="Epic"},{name="Orange Pegasus",rarity="Rare"}},
+    ["Mythical Crystal"]={{name="Purple Falcon",rarity="Rare"},{name="Red Dragon",rarity="Rare"},{name="Blue Firecaster",rarity="Epic"},{name="Golden Pheonix",rarity="Epic"}},
+    ["Inferno Crystal"]={{name="Red Firecaster",rarity="Epic"},{name="Infernal Dragon",rarity="Unique"},{name="White Pegasus",rarity="Rare"},{name="Inferno",rarity="Epic"}},
+    ["Legends Crystal"]={{name="Ultra Birdie",rarity="Unique"},{name="Magic Butterfly",rarity="Unique"},{name="Green Firecaster",rarity="Epic"},{name="White Pheonix",rarity="Epic"}},
+    ["Muscle Elite Crystal"]={{name="Frostwave Legends Penguin",rarity="Rare"},{name="Dark Legends Manticore",rarity="Epic"},{name="Aether Spirit Bunny",rarity="Unique"},{name="Cybernetic Showdown Dragon",rarity="Unique"}},
+    ["Galaxy Oracle Crystal"]={{name="Eternal Strike Leviathan",rarity="Rare"},{name="Darkstar Hunter",rarity="Unique"},{name="Muscle King",rarity="Unique"},{name="Azure Tundra",rarity="Epic"}},
+    ["Jungle Crystal"]={{name="Entropic Blast",rarity="Unique"},{name="Muscle Sensei",rarity="Unique"},{name="Neon Guardian",rarity="Unique"},{name="Golden Viking",rarity="Epic"}}
+}
+
+local function findCrystalForItem(itemName)
+    for crystalName, petList in pairs(crystalData) do
+        for _, pet in ipairs(petList) do
+            if pet.name == itemName then return crystalName end
+        end
+    end
+    return nil
+end
+
+local selectedPet = ""
+local selectedAura = ""
+
+pets:AddLabel("--- 48xHUB - Buy PETS and AURAS ---")
+
+local petDropdown = pets:AddDropdown("Select PET", function(text) selectedPet = text end)
+local petList = {
+    "Blue Birdie (Basic)","Orange Hedgehog (Basic)","Red Kitty (Basic)","Blue Bunny (Basic)","Silver Dog (Basic)",
+    "Dark Vampy (Advanced)","Dark Golem (Advanced)","Green Butterfly (Advanced)","Yellow Butterfly (Advanced)",
+    "Crimson Falcon (Rare)","Purple Dragon (Rare)","Orange Pegasus (Rare)","Purple Falcon (Rare)","Red Dragon (Rare)",
+    "White Pegasus (Rare)","Frostwave Legends Penguin (Rare)","Phantom Genesis Dragon (Rare)","Eternal Strike Leviathan (Rare)",
+    "Blue Pheonix (Epic)","Blue Firecaster (Epic)","Golden Pheonix (Epic)","Red Firecaster (Epic)",
+    "Green Firecaster (Epic)","White Pheonix (Epic)","Dark Legends Manticore (Epic)","Ultimate Supernova Pegasus (Epic)",
+    "Lightning Strike Phantom (Epic)","Golden Viking (Epic)",
+    "Infernal Dragon (Unique)","Ultra Birdie (Unique)","Magic Butterfly (Unique)","Aether Spirit Bunny (Unique)",
+    "Cybernetic Showdown Dragon (Unique)","Darkstar Hunter (Unique)","Muscle Sensei (Unique)","Neon Guardian (Unique)"
+}
+for _, v in ipairs(petList) do petDropdown:Add(v) end
+
+local auraDropdown = pets:AddDropdown("Select AURA", function(text) selectedAura = text end)
+local auraList = {
+    "Blue Aura (Basic)","Green Aura (Basic)","Purple Aura (Basic)","Red Aura (Basic)","Yellow Aura (Basic)",
+    "Ultra Inferno (Rare)","Azure Tundra (Epic)","Grand Supernova (Epic)",
+    "Muscle King (Unique)","Entropic Blast (Unique)","Eternal Megastrike (Unique)"
+}
+for _, v in ipairs(auraList) do auraDropdown:Add(v) end
+
+pets:AddLabel("--- Purchase System ---")
+
+pets:AddSwitch("Auto Buy PETS", function(bool)
+    _G.AutoBuyPet = bool
+    if bool then
+        local petName = selectedPet:match("^(.-)%s*%(") or selectedPet
+        if petName == "" then return end
+        spawn(function()
+            while _G.AutoBuyPet do
+                pcall(function()
+                    local petToBuy = ReplicatedStorage.cPetShopFolder:FindFirstChild(petName)
+                    if petToBuy then ReplicatedStorage.cPetShopRemote:InvokeServer(petToBuy) end
+                end)
+                task.wait(0.1)
+            end
+        end)
+    end
+end)
+
+pets:AddSwitch("Auto Buy AURA", function(bool)
+    _G.AutoBuyAura = bool
+    if bool then
+        local auraName = selectedAura:match("^(.-)%s*%(") or selectedAura
+        if auraName == "" then return end
+        spawn(function()
+            while _G.AutoBuyAura do
+                pcall(function()
+                    local auraToBuy = ReplicatedStorage.cPetShopFolder:FindFirstChild(auraName)
+                    if auraToBuy then ReplicatedStorage.cPetShopRemote:InvokeServer(auraToBuy) end
+                end)
+                task.wait(0.1)
+            end
+        end)
+    end
+end)
+
+pets:AddLabel("--- Equip Pets ---")
+
+local function equipPets(petName, maxEquip)
+    local equipPetEvent = ReplicatedStorage:WaitForChild("rEvents"):FindFirstChild("equipPetEvent")
+    local petsFolder = LocalPlayer:FindFirstChild("petsFolder")
+    if not equipPetEvent or not petsFolder then warn("[48xHUB] Could not find equipPetEvent or petsFolder.") return end
+    for _, folder in pairs(petsFolder:GetChildren()) do
+        if folder:IsA("Folder") then
+            for _, pet in pairs(folder:GetChildren()) do
+                pcall(function() equipPetEvent:FireServer("unequipPet", pet) end)
+            end
+        end
+    end
+    task.wait(0.1)
+    local equipped = 0
+    for _, folder in pairs(petsFolder:GetChildren()) do
+        if folder:IsA("Folder") then
+            for _, pet in pairs(folder:GetChildren()) do
+                if pet.Name == petName then
+                    pcall(function() equipPetEvent:FireServer("equipPet", pet) end)
+                    equipped += 1
+                    if equipped >= maxEquip then
+                        Notify("48xHUB", "Equipped " .. equipped .. " " .. petName, 2)
+                        return
+                    end
+                end
+            end
+        end
+    end
+    Notify("48xHUB", "Equipped " .. equipped .. " " .. petName, 2)
+end
+
+local function sellPets(nameList)
+    local petsFolder = LocalPlayer:FindFirstChild("petsFolder")
+    local rEvents = ReplicatedStorage:FindFirstChild("rEvents")
+    local sellEvent = rEvents and (rEvents:FindFirstChild("sellPetEvent") or rEvents:FindFirstChild("SellPetEvent"))
+    if not petsFolder or not sellEvent then return end
+    local sellSet = {}
+    for _, name in ipairs(nameList) do sellSet[name] = true end
+    local totalSold = 0
+    for _, rarityFolder in pairs(petsFolder:GetChildren()) do
+        if rarityFolder:IsA("Folder") then
+            for _, pet in pairs(rarityFolder:GetChildren()) do
+                if sellSet[pet.Name] then
+                    pcall(function()
+                        if sellEvent:IsA("RemoteFunction") then sellEvent:InvokeServer("sellPet", pet)
+                        else sellEvent:FireServer("sellPet", pet) end
+                    end)
+                    totalSold += 1
+                    task.wait(0.1)
+                end
+            end
+        end
+    end
+    Notify("48xHUB", "Sold: " .. totalSold .. " pets", 2)
+end
+
+pets:AddButton("Equip 8 Neon Guardian", function() equipPets("Neon Guardian", 8) end)
+pets:AddButton("Equip 8 Darkstar Hunter", function() equipPets("Darkstar Hunter", 8) end)
+pets:AddButton("Auto Sell Basic Pets", function()
+    sellPets({"Blue Birdie","Orange Hedgehog","Red Kitty","Blue Bunny","Silver Dog",
+        "Dark Vampy","Dark Golem","Green Butterfly","Yellow Butterfly",
+        "Crimson Falcon","Purple Dragon","Orange Pegasus","Purple Falcon","Red Dragon","White Pegasus"})
+end)
+pets:AddButton("Auto Sell Neon and Dark", function()
+    sellPets({"Darkstar Hunter","Neon Guardian"})
+end)
+
+pets:AddLabel("--- Pet PACKS ---")
+pets:AddButton("Equip 8 Mighty Monster", function() equipPets("Mighty Monster", 8) end)
+pets:AddButton("Equip 8 Tribal Overlord", function() equipPets("Tribal Overlord", 8) end)
+pets:AddButton("Equip 8 Swift Samurai", function() equipPets("Swift Samurai", 8) end)
+pets:AddButton("Equip 8 Wild Wizard", function() equipPets("Wild Wizard", 8) end)
+
+-- ============================================================
+-- TAB: TAGS / EMOTES
+-- ============================================================
+local emoteTab = window:AddTab("Tags")
+emoteTab:AddLabel("--- 48xHUB Tags by 48xhappy ---")
+emoteTab:AddButton("Load Emotes", function()
+    pcall(function() loadstring(game:HttpGet("https://pastebin.com/raw/SJtnmgKp"))() end)
+end)
+
+emoteTab:AddLabel("--- Choose your TAG ---")
+
+local currentTagText = "48xhappy"
+
+local function createOrUpdateTag(char)
+    task.wait(0.5)
+    if not char or not char:FindFirstChild("Head") then return end
+    local old = char.Head:FindFirstChild("CustomTag")
+    if old then old:Destroy() end
+    local billboard = Instance.new("BillboardGui")
+    billboard.Name = "CustomTag"
+    billboard.Size = UDim2.new(0, 200, 0, 50)
+    billboard.StudsOffset = Vector3.new(0, 4.5, 0)
+    billboard.AlwaysOnTop = true
+    billboard.Parent = char.Head
+    local text = Instance.new("TextLabel")
+    text.Parent = billboard
+    text.BackgroundTransparency = 1
+    text.Size = UDim2.new(1, 0, 1, 0)
+    text.Text = currentTagText
+    text.TextColor3 = Color3.fromRGB(255,255,255)
+    text.TextStrokeTransparency = 0.2
+    text.TextScaled = true
+    text.Font = Enum.Font.GothamBold
+    task.spawn(function()
+        while billboard.Parent and text.Parent do
+            text.TextColor3 = Color3.fromHSV((tick()%1), 1, 1)
+            task.wait(0.05)
+        end
+    end)
+end
+
+-- Tag only appears when a button is pressed (no auto-apply on spawn)
+
+emoteTab:AddButton("48xHUB Tag", function()
+    currentTagText = "48xHUB"
+    if LocalPlayer.Character then createOrUpdateTag(LocalPlayer.Character) end
+    Notify("48xHUB","Tag: 48xHUB applied",2)
+end)
+emoteTab:AddButton("48xhappy Tag", function()
+    currentTagText = "48xhappy"
+    if LocalPlayer.Character then createOrUpdateTag(LocalPlayer.Character) end
+    Notify("48xHUB","Tag: 48xhappy applied",2)
+end)
+emoteTab:AddButton("48x BEST Tag", function()
+    currentTagText = "48x BEST"
+    if LocalPlayer.Character then createOrUpdateTag(LocalPlayer.Character) end
+    Notify("48xHUB","Tag: 48x BEST applied",2)
+end)
+emoteTab:AddButton("48x TOP Tag", function()
+    currentTagText = "48x TOP"
+    if LocalPlayer.Character then createOrUpdateTag(LocalPlayer.Character) end
+    Notify("48xHUB","Tag: 48x TOP applied",2)
+end)
+
+emoteTab:AddLabel("--- Remove TAG ---")
+emoteTab:AddButton("Remove Tag", function()
+    if LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Head") then
+        local old = LocalPlayer.Character.Head:FindFirstChild("CustomTag")
+        if old then old:Destroy() Notify("48xHUB","Tag removed.",2)
+        else Notify("48xHUB","You have no active tag.",2) end
+    end
+end)
+
+emoteTab:AddLabel("--- Teleport ---")
+
+local function tpTo(pos, label)
+    local char = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
+    local hrp = char:WaitForChild("HumanoidRootPart")
+    hrp.CFrame = CFrame.new(pos)
+    Notify("48xHUB", "Teleported to: " .. label, 2)
+end
+
+emoteTab:AddButton("Secret Area", function() tpTo(Vector3.new(1947, 2, 6191), "Secret Area") end)
+emoteTab:AddButton("Spawn", function() tpTo(Vector3.new(2, 8, 115), "Spawn") end)
+emoteTab:AddButton("Muscle King Island", function() tpTo(Vector3.new(-8646, 17, -5738), "Muscle King") end)
+emoteTab:AddButton("Jungle Island", function() tpTo(Vector3.new(-8659, 6, 2384), "Jungle Island") end)
+emoteTab:AddButton("Brawl Lava", function() tpTo(Vector3.new(4471, 119, -8836), "Brawl Lava") end)
+emoteTab:AddButton("Brawl Desert", function() tpTo(Vector3.new(960, 17, -7398), "Brawl Desert") end)
+
+-- ============================================================
+-- TAB: STATS
+-- ============================================================
+local features = window:AddTab("Stats")
+local leaderstats = LocalPlayer:WaitForChild("leaderstats")
+local strengthStat = leaderstats:WaitForChild("Strength")
+local durabilityStat = LocalPlayer:WaitForChild("Durability")
+
+local function formatNumber(n)
+    local neg = n < 0
+    n = math.abs(n)
+    local s
+    if n >= 1e15 then s=string.format("%.2fQa",n/1e15)
+    elseif n >= 1e12 then s=string.format("%.2fT",n/1e12)
+    elseif n >= 1e9 then s=string.format("%.2fB",n/1e9)
+    elseif n >= 1e6 then s=string.format("%.2fM",n/1e6)
+    elseif n >= 1e3 then s=string.format("%.2fK",n/1e3)
+    else s=string.format("%.2f",n) end
+    return (neg and "-" or "")..s
+end
+
+local stopwatchLabel = features:AddLabel("Time: 0d 0h 0m 0s")
+stopwatchLabel.TextSize = 20
+local projStrLabel = features:AddLabel("Strength: 0/H | 0/D | 0/S | 0/M")
+projStrLabel.TextSize = 17
+local projDurLabel = features:AddLabel("Durability: 0/H | 0/D | 0/S | 0/M")
+projDurLabel.TextSize = 17
+features:AddLabel("--- Personal Stats ---")
+local strengthLabel = features:AddLabel("Strength: 0 | Gained: 0")
+strengthLabel.TextSize = 17
+local durabilityLabel = features:AddLabel("Durability: 0 | Gained: 0")
+durabilityLabel.TextSize = 17
+
+local startTime = tick()
+local initStr = strengthStat.Value
+local initDur = durabilityStat.Value
+local trackingStarted = false
+local strHistory, durHistory = {}, {}
+local calcInterval = 10
+
+task.spawn(function()
+    local lastCalc = tick()
+    while task.wait(0.2) do
+        local now = tick()
+        local curStr = strengthStat.Value
+        local curDur = durabilityStat.Value
+        if not trackingStarted then
+            if curStr > initStr or curDur > initDur then
+                trackingStarted = true
+                startTime = now
+                Notify("48xHUB","Stats tracking started.",2)
+            end
+        end
+        if trackingStarted then
+            local el = now - startTime
+            stopwatchLabel.Text = string.format("Time: %dd %dh %dm %ds",
+                math.floor(el/86400),math.floor((el%86400)/3600),math.floor((el%3600)/60),math.floor(el%60))
+            strengthLabel.Text = "Strength: "..formatNumber(curStr).." | Gained: "..formatNumber(curStr-initStr)
+            durabilityLabel.Text = "Durability: "..formatNumber(curDur).." | Gained: "..formatNumber(curDur-initDur)
+            table.insert(strHistory,{time=now,value=curStr})
+            table.insert(durHistory,{time=now,value=curDur})
+            while #strHistory>0 and now-strHistory[1].time>calcInterval do table.remove(strHistory,1) end
+            while #durHistory>0 and now-durHistory[1].time>calcInterval do table.remove(durHistory,1) end
+            if now-lastCalc >= calcInterval then
+                lastCalc = now
+                if #strHistory >= 2 then
+                    local d = strHistory[#strHistory].value - strHistory[1].value
+                    local ps = d/calcInterval
+                    projStrLabel.Text = string.format("Strength: %s/H | %s/D | %s/S | %s/M",
+                        formatNumber(ps*3600),formatNumber(ps*86400),formatNumber(ps*604800),formatNumber(ps*2592000))
+                end
+                if #durHistory >= 2 then
+                    local d = durHistory[#durHistory].value - durHistory[1].value
+                    local ps = d/calcInterval
+                    projDurLabel.Text = string.format("Durability: %s/H | %s/D | %s/S | %s/M",
+                        formatNumber(ps*3600),formatNumber(ps*86400),formatNumber(ps*604800),formatNumber(ps*2592000))
+                end
+            end
+        end
+    end
+end)
+
+features:AddLabel("--- Other Players Stats ---")
+local SelectPlayerName = ""
+local PlayerDrop = features:AddDropdown("Select Player", function(Value)
+    SelectPlayerName = Value:match("| (.+)") or Value
+end)
+for _, Plr in ipairs(Players:GetPlayers()) do
+    PlayerDrop:Add(Plr.DisplayName.." | "..Plr.Name)
+end
+local labelStrOther = features:AddLabel("Strength: N/A")
+local labelDurOther = features:AddLabel("Durability: N/A")
+local labelRebOther = features:AddLabel("Renacimientos: N/A")
+features:AddButton("View Player Stats", function()
+    local target = Players:FindFirstChild(SelectPlayerName)
+    if target then
+        local ls = target:FindFirstChild("leaderstats")
+        local dur = target:FindFirstChild("Durability")
+        labelStrOther.Text = "Strength: "..(ls and ls:FindFirstChild("Strength") and formatNumber(ls.Strength.Value) or "N/A")
+        labelDurOther.Text = "Durability: "..(dur and formatNumber(dur.Value) or "N/A")
+        local reb = ls and ls:FindFirstChild("Rebirths")
+        labelRebOther.Text = "Renacimientos: "..(reb and tostring(reb.Value) or "N/A")
+    else
+        Notify("48xHUB","Player not found.",2)
+    end
+end)
+
+-- ============================================================
+-- TAB: KILLS
+-- ============================================================
+local Killer = window:AddTab("Kills")
+local playerWhitelist = {}
+local targetPlayerNames = {}
+local autoKill = false
+local killTarget = false
+local spying = false
+local targetDropdownItems = {}
+
+Killer:AddLabel("--- 48xHUB Kills by 48xhappy ---")
+
+Killer:AddSwitch("Do NOT Kill my Friends", function(state)
+    friendWhitelistActive = state
+    playerWhitelist = {}
+    if state then
+        for _, player in ipairs(Players:GetPlayers()) do
+            if player ~= LocalPlayer then
+                pcall(function()
+                    if LocalPlayer:IsFriendsWith(player.UserId) then playerWhitelist[player.Name] = true end
+                end)
+            end
+        end
+    end
+end)
+
+Killer:AddSwitch("Auto Kill Everyone", function(bool)
+    autoKill = bool
+    task.spawn(function()
+        while autoKill do
+            local character = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
+            local rightHand = character:FindFirstChild("RightHand")
+            local leftHand = character:FindFirstChild("LeftHand")
+            local punch = LocalPlayer.Backpack:FindFirstChild("Punch")
+            if punch and not character:FindFirstChild("Punch") then punch.Parent = character end
+            if rightHand and leftHand then
+                for _, target in ipairs(Players:GetPlayers()) do
+                    if target ~= LocalPlayer and not playerWhitelist[target.Name] then
+                        local rootPart = target.Character and target.Character:FindFirstChild("HumanoidRootPart")
+                        if rootPart then
+                            pcall(function()
+                                firetouchinterest(rightHand, rootPart, 1)
+                                firetouchinterest(leftHand, rootPart, 1)
+                                firetouchinterest(rightHand, rootPart, 0)
+                                firetouchinterest(leftHand, rootPart, 0)
+                            end)
+                        end
+                    end
+                end
+            end
+            task.wait(0.05)
+        end
+    end)
+end)
+
+local targetDropdown = Killer:AddDropdown("Select Player", function(name)
+    if name and not table.find(targetPlayerNames, name) then table.insert(targetPlayerNames, name) end
+end)
+for _, player in ipairs(Players:GetPlayers()) do
+    if player ~= LocalPlayer then targetDropdown:Add(player.Name) targetDropdownItems[player.Name] = true end
+end
+Players.PlayerAdded:Connect(function(player)
+    if player ~= LocalPlayer then targetDropdown:Add(player.Name) targetDropdownItems[player.Name] = true end
+end)
+Players.PlayerRemoving:Connect(function(player)
+    targetDropdownItems[player.Name] = nil
+    targetDropdown:Clear()
+    for name in pairs(targetDropdownItems) do targetDropdown:Add(name) end
+    for i = #targetPlayerNames, 1, -1 do if targetPlayerNames[i] == player.Name then table.remove(targetPlayerNames, i) end end
+end)
+
+Killer:AddSwitch("Start Kill on Selected Player", function(state)
+    killTarget = state
+    task.spawn(function()
+        while killTarget do
+            local character = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
+            local punch = LocalPlayer.Backpack:FindFirstChild("Punch")
+            if punch and not character:FindFirstChild("Punch") then punch.Parent = character end
+            local rightHand = character:WaitForChild("RightHand", 5)
+            local leftHand = character:WaitForChild("LeftHand", 5)
+            if rightHand and leftHand then
+                for _, name in ipairs(targetPlayerNames) do
+                    local target = Players:FindFirstChild(name)
+                    if target and target ~= LocalPlayer then
+                        local rootPart = target.Character and target.Character:FindFirstChild("HumanoidRootPart")
+                        if rootPart then
+                            pcall(function()
+                                firetouchinterest(rightHand, rootPart, 1)
+                                firetouchinterest(leftHand, rootPart, 1)
+                                firetouchinterest(rightHand, rootPart, 0)
+                                firetouchinterest(leftHand, rootPart, 0)
+                            end)
+                        end
+                    end
+                end
+            end
+            task.wait(0.05)
+        end
+    end)
+end)
+
+local spyTargetDropdown = Killer:AddDropdown("Spectate Selected Player", function(name)
+    targetPlayerName = name
+end)
+for _, player in ipairs(Players:GetPlayers()) do
+    if player ~= LocalPlayer then spyTargetDropdown:Add(player.Name) end
+end
+Players.PlayerAdded:Connect(function(player) if player ~= LocalPlayer then spyTargetDropdown:Add(player.Name) end end)
+Players.PlayerRemoving:Connect(function(player)
+    spyTargetDropdown:Clear()
+    for _, plr in ipairs(Players:GetPlayers()) do if plr ~= LocalPlayer then spyTargetDropdown:Add(plr.Name) end end
+end)
+
+Killer:AddSwitch("Spectate Player", function(bool)
+    spying = bool
+    if not spying then
+        workspace.CurrentCamera.CameraSubject = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Humanoid") or LocalPlayer
+        return
+    end
+    task.spawn(function()
+        while spying do
+            local target = Players:FindFirstChild(targetPlayerName)
+            if target and target ~= LocalPlayer then
+                local humanoid = target.Character and target.Character:FindFirstChild("Humanoid")
+                if humanoid then workspace.CurrentCamera.CameraSubject = humanoid end
+            end
+            task.wait(0.1)
+        end
+    end)
+end)
+
+Killer:AddSwitch("Auto Equip Punch", function(state)
+    local ae = state
+    task.spawn(function()
+        while ae do
+            local punch = LocalPlayer.Backpack:FindFirstChild("Punch")
+            if punch then punch.Parent = LocalPlayer.Character end
+            task.wait(0.1)
+        end
+    end)
+end)
+
+Killer:AddSwitch("Auto Punch (Kills)", function(state)
+    _G.killFastHit = state
+    if state then
+        task.spawn(function()
+            while _G.killFastHit do
+                local punch = LocalPlayer.Backpack:FindFirstChild("Punch")
+                if punch then
+                    punch.Parent = LocalPlayer.Character
+                    if punch:FindFirstChild("attackTime") then punch.attackTime.Value = 0 end
+                end
+                task.wait(0.1)
+            end
+        end)
+        task.spawn(function()
+            while _G.killFastHit do
+                local punch = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Punch")
+                if punch then pcall(function() punch:Activate() end) end
+                task.wait(0.1)
+            end
+        end)
+    else
+        local punch = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Punch")
+        if punch then punch.Parent = LocalPlayer.Backpack end
+    end
+end)
+
+local followDropdown = Killer:AddDropdown("Follow Player (TP)", function(selected)
+    if selected and selected ~= "" then
+        local target = Players:FindFirstChild(selected)
+        if target then
+            followTarget = target.Name
+            following = true
+            followPlayer(target)
+        end
+    end
+end)
+for _, player in ipairs(Players:GetPlayers()) do if player ~= LocalPlayer then followDropdown:Add(player.Name) end end
+Players.PlayerAdded:Connect(function(player) if player ~= LocalPlayer then followDropdown:Add(player.Name) end end)
+Players.PlayerRemoving:Connect(function(player)
+    followDropdown:Clear()
+    for _, plr in ipairs(Players:GetPlayers()) do if plr ~= LocalPlayer then followDropdown:Add(plr.Name) end end
+    if followTarget == player.Name then followTarget = nil following = false end
+end)
+
+Killer:AddButton("Stop Following", function()
+    following = false
+    followTarget = nil
+    Notify("48xHUB","Stopped following player.",2)
+end)
+
+task.spawn(function()
+    while true do
+        task.wait(0.2)
+        if following and followTarget then
+            local target = Players:FindFirstChild(followTarget)
+            if target then followPlayer(target)
+            else following = false followTarget = nil end
+        end
+    end
+end)
+
+local godDamageActive = false
+Killer:AddSwitch("Auto Ground Slam", function(state)
+    godDamageActive = state
+    if state then
+        task.spawn(function()
+            while godDamageActive do
+                local groundSlam = LocalPlayer.Backpack:FindFirstChild("Ground Slam") or
+                                   (LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Ground Slam"))
+                if groundSlam then
+                    if groundSlam.Parent == LocalPlayer.Backpack then groundSlam.Parent = LocalPlayer.Character end
+                    if groundSlam:FindFirstChild("attackTime") then groundSlam.attackTime.Value = 0 end
+                    pcall(function() LocalPlayer.muscleEvent:FireServer("slam") groundSlam:Activate() end)
+                end
+                task.wait(0.1)
+            end
+        end)
+    end
+end)
+
+Killer:AddLabel("--- Dead Hit ---")
+local urls = {
+    "https://raw.githubusercontent.com/SadOz8/Stuffs/refs/heads/main/Crack",
+    "https://raw.githubusercontent.com/SadOz8/Stuffs/refs/heads/main/Crack2",
+    "https://raw.githubusercontent.com/SadOz8/Stuffs/refs/heads/main/Crack3",
+    "https://raw.githubusercontent.com/SadOz8/Stuffs/refs/heads/main/Crack4",
+    "https://raw.githubusercontent.com/SadOz8/Stuffs/refs/heads/main/Crack5",
+    "https://raw.githubusercontent.com/SadOz8/Stuffs/refs/heads/main/Crack6"
+}
+Killer:AddButton("Dead Hit", function()
+    for _, url in ipairs(urls) do
+        spawn(function()
+            pcall(function()
+                local response = game:HttpGet(url)
+                if response then loadstring(response)() end
+            end)
+        end)
+    end
+end)
+
+-- ============================================================
+-- TAB: CREDITS
+-- ============================================================
+local credits = window:AddTab("Credits")
+credits:AddLabel("48xHUB - The best Hub on the server")
+credits:AddLabel("Brand Name : 48xHUB")
+credits:AddLabel("Creator/Dev : 48xhappy")
+credits:AddLabel("----------------------------------------")
+credits:AddLabel("Our Socials :")
+credits:AddLabel("TikTok : @48xhappy")
+credits:AddLabel("YouTube : @48xhappy")
+credits:AddLabelhttps:("//discord.gg/ZC4nhxhya")
+credits:AddButton("Copy Discord", function()
+    pcall(function() setclipboard("discord.gg/48xhub") end)
+    Notify("48xHUB", "Discord link copied to clipboard!", 3)
+end)
+credits:AddLabel("----------------------------------------")
+credits:AddLabel("Thanks to everyone who supports 48xHUB")
+credits:AddLabel("Thanks for using the best script - 48xhappy")
+credits:AddLabel("48xHUB Dominates - Only the best use 48x")
+credits:AddLabel("Made with love by 48xhappy for the community")
+
+print("[48xHUB] Script loaded successfully - by 48xhappy")
+Notify("48xHUB", "Script loaded! by 48xhappy", 4)
